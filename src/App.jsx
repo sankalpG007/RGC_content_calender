@@ -125,7 +125,11 @@ export default function App() {
         });
         if (silent) showToast("Synced latest updates");
       } catch (err) {
-        showToast(err?.message || "Sync failed", "error");
+        if (silent) {
+          console.warn("[RGC Sync] Transient background refresh error ignored:", err?.message || err);
+        } else {
+          showToast(err?.message || "Sync failed", "error");
+        }
       } finally {
         setLoading(false);
         setIsSyncing(false);
@@ -209,14 +213,15 @@ export default function App() {
     return companyTasks
       .filter((t) => {
         if (
-          platformFilter !== "all" &&
+          platformFilter &&
+          platformFilter.toLowerCase() !== "all" &&
           !parsePlatforms(t.platform).includes(platformFilter)
         ) {
           return false;
         }
         if (
           assigneeFilter &&
-          assigneeFilter !== "all" &&
+          assigneeFilter.toLowerCase() !== "all" &&
           String(t.assignee || "").trim().toLowerCase() !==
             String(assigneeFilter).trim().toLowerCase()
         ) {
@@ -497,6 +502,8 @@ export default function App() {
                 onNextMonth={handleNextMonth}
                 onToday={handleToday}
                 tasks={filteredTasks}
+                activeCompanyId={activeCompanyId}
+                totalTasks={tasks.length}
                 onEditTask={handleEditTask}
                 onAddTaskOnDate={(dateISO) => handleOpenNewTask(dateISO)}
               />
@@ -505,6 +512,8 @@ export default function App() {
             {viewMode === "board" && (
               <BoardView
                 tasks={filteredTasks}
+                activeCompanyId={activeCompanyId}
+                totalTasks={tasks.length}
                 onEditTask={handleEditTask}
                 onAddTaskWithStatus={(status) => handleOpenNewTask("", status)}
               />
@@ -513,6 +522,8 @@ export default function App() {
             {viewMode === "list" && (
               <ListView
                 tasks={filteredTasks}
+                activeCompanyId={activeCompanyId}
+                totalTasks={tasks.length}
                 onEditTask={handleEditTask}
                 onDeleteTask={handleDeleteTask}
               />

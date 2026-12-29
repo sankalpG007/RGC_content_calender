@@ -16,30 +16,24 @@ export function addDaysISO(baseISO, days) {
   return toISODate(dt);
 }
 
+export function toLocalDateKey(val) {
+  if (!val) return "";
+  if (typeof val === "string" && /^\d{4}-\d{2}-\d{2}$/.test(val.trim())) return val.trim();
+  const d = val instanceof Date ? val : new Date(val);
+  if (Number.isNaN(d.getTime())) return String(val).slice(0, 10);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+    d.getDate()
+  ).padStart(2, "0")}`;
+}
+
 export function normalizeDate(value) {
-  if (!value) return "";
-  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value.trim())) {
-    return value.trim();
-  }
-  const dt = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(dt.getTime())) return "";
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Kolkata",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(dt);
-  const year = parts.find((p) => p.type === "year")?.value;
-  const month = parts.find((p) => p.type === "month")?.value;
-  const day = parts.find((p) => p.type === "day")?.value;
-  return year && month && day ? `${year}-${month}-${day}` : "";
+  return toLocalDateKey(value);
 }
 
 export function getTaskCalendarDate(task) {
   if (!task) return "";
-  return (
-    normalizeDate(task.created_at || task.createdAt || task.updated_at || task.updatedAt) ||
-    normalizeDate(task.deadline)
+  return toLocalDateKey(
+    task.created_at || task.createdAt || task.updated_at || task.updatedAt || task.deadline
   );
 }
 

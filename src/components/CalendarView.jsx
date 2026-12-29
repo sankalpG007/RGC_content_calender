@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { ChevronLeft, ChevronRight, Plus, AlertCircle } from "lucide-react";
-import { formatMonthYear, formatShortDate, getMonthMatrix, getTaskCalendarDate, isOverdue } from "../utils/date";
+import { formatMonthYear, formatShortDate, getMonthMatrix, getTaskCalendarDate, isOverdue, toLocalDateKey } from "../utils/date";
 import { getPlatformMeta, parsePlatforms } from "../config";
 import { PlatformIcon } from "./PlatformBadge";
 
@@ -13,6 +13,8 @@ export default function CalendarView({
   onNextMonth,
   onToday,
   tasks,
+  activeCompanyId,
+  totalTasks,
   onEditTask,
   onAddTaskOnDate,
 }) {
@@ -28,6 +30,13 @@ export default function CalendarView({
     }
     return map;
   }, [tasks]);
+
+  console.log("[Calendar Debug]", {
+    activeCompanyId,
+    totalTasks: totalTasks ?? tasks.length,
+    companyTasks: tasks.length,
+    sampleTask: tasks[tasks.length - 1],
+  });
 
   return (
     <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
@@ -84,7 +93,8 @@ export default function CalendarView({
           {/* Day Grid */}
           <div className="grid grid-cols-7 divide-x divide-y divide-slate-200 dark:divide-slate-800">
             {cells.map((cell) => {
-              const dayTasks = tasksByDate[cell.dateISO] || [];
+              const cellDateKey = toLocalDateKey(cell.dateISO);
+              const dayTasks = tasksByDate[cellDateKey] || [];
               return (
                 <div
                   key={cell.dateISO}
