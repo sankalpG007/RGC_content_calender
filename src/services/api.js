@@ -319,7 +319,7 @@ export async function addUser({ name, role = "" }) {
 
 export async function updateUser(userData, previousName) {
   const user = {
-    ...userData,
+    id: userData.id,
     name: userData.name.trim(),
     role: (userData.role || "").trim(),
   };
@@ -337,8 +337,26 @@ export async function updateUser(userData, previousName) {
     return user;
   }
 
-  const res = await postToAppsScript("updateUser", { ...user, previousName });
-  return res.user || user;
+  const payload = { id: user.id, name: user.name, role: user.role };
+  console.log("updateUser payload:", payload);
+
+  const res = await fetch(APPS_SCRIPT_URL, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({
+      action: "updateUser",
+      payload,
+    }),
+  });
+
+  const data = await res.json();
+  console.log("updateUser response:", data);
+
+  if (!data || !data.ok) {
+    throw new Error(data?.error || `updateUser failed (${res.status})`);
+  }
+
+  return data.user || user;
 }
 
 export async function deleteUser(userId) {
