@@ -575,7 +575,7 @@ export default function App() {
       {/* Subtle Footer */}
       <footer className="border-t border-slate-200 dark:border-slate-800 py-4 text-center">
         <p className="text-xs text-slate-500 dark:text-slate-400">
-          Built by <span className="font-medium text-slate-700 dark:text-slate-300">Sankalp Singh</span>
+          Built by <span className="font-medium text-slate-700 dark:text-slate-300">Sankalp</span>
         </p>
       </footer>
 
