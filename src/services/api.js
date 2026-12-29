@@ -1,0 +1,381 @@
+import { APPS_SCRIPT_URL, DEFAULT_COMPANIES, DEFAULT_TEAM_MEMBERS } from "../config";
+import { addDaysISO, getTodayISO } from "../utils/date";
+
+const STORAGE_KEYS = {
+  companies: "rgc_cc_companies_v1",
+  tasks: "rgc_cc_tasks_v1",
+  users: "rgc_cc_users_v1",
+  seeded: "rgc_cc_seeded_v1",
+};
+
+export function isLiveBackendConfigured() {
+  return Boolean(APPS_SCRIPT_URL && APPS_SCRIPT_URL.trim().length > 0);
+}
+
+function generateId(prefix) {
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+}
+
+function buildSampleTasks() {
+  const today = getTodayISO();
+  return [
+    {
+      id: "task-seed-1",
+      companyId: "comp-rgc",
+      title: "Q1 Brand Launch Reel",
+      platform: "Instagram",
+      assignee: "Priya",
+      status: "In Progress",
+      deadline: addDaysISO(today, 2),
+      notes: "Hook: 3 trends shaping 2027. Keep under 45 seconds.\nhttps://docs.google.com",
+      updatedAt: new Date().toISOString(),
+    },
+    {
+      id: "task-seed-2",
+      companyId: "comp-rgc",
+      title: "Founder Story Interview",
+      platform: "YouTube",
+      assignee: "Aarav",
+      status: "Review",
+      deadline: addDaysISO(today, -2),
+      notes: "Thumbnail v2 pending final approval from leadership.",
+      updatedAt: new Date().toISOString(),
+    },
+    {
+      id: "task-seed-3",
+      companyId: "comp-rgc",
+      title: "Client Case Study Carousel",
+      platform: "LinkedIn",
+      assignee: "Rohan",
+      status: "Scheduled",
+      deadline: addDaysISO(today, 5),
+      notes: "Highlight 2.4x conversion lift across campaigns.",
+      updatedAt: new Date().toISOString(),
+    },
+    {
+      id: "task-seed-4",
+      companyId: "comp-rgc",
+      title: "Year-End Recap Post",
+      platform: "Facebook",
+      assignee: "Sneha",
+      status: "Published",
+      deadline: addDaysISO(today, -5),
+      notes: "Published with team photo collage.",
+      updatedAt: new Date().toISOString(),
+    },
+    {
+      id: "task-seed-5",
+      companyId: "comp-propsarthi",
+      title: "Top 5 Residential Hotspots",
+      platform: "YouTube",
+      assignee: "Vikram",
+      status: "Idea",
+      deadline: addDaysISO(today, 4),
+      notes: "Include drone B-roll and price-per-sqft comparison chart.",
+      updatedAt: new Date().toISOString(),
+    },
+    {
+      id: "task-seed-6",
+      companyId: "comp-propsarthi",
+      title: "First-Time Buyer Checklist",
+      platform: "Instagram",
+      assignee: "Ananya",
+      status: "In Progress",
+      deadline: addDaysISO(today, 1),
+      notes: "7-slide carousel covering RERA, loan pre-approval, and hidden costs.",
+      updatedAt: new Date().toISOString(),
+    },
+    {
+      id: "task-seed-7",
+      companyId: "comp-vide-academy",
+      title: "New Cohort Announcement",
+      platform: "LinkedIn",
+      assignee: "Kabir",
+      status: "Scheduled",
+      deadline: addDaysISO(today, 3),
+      notes: "Include early-bird registration link in first comment.",
+      updatedAt: new Date().toISOString(),
+    },
+    {
+      id: "task-seed-8",
+      companyId: "comp-vide-academy",
+      title: "Student Placement Testimonial",
+      platform: "Instagram",
+      assignee: "Neha",
+      status: "Published",
+      deadline: addDaysISO(today, -1),
+      notes: "Boosted for 3 days targeting final-year students.",
+      updatedAt: new Date().toISOString(),
+    },
+  ];
+}
+
+function normalizeUsers(rawUsers) {
+  if (!Array.isArray(rawUsers)) return [];
+  return rawUsers
+    .map((u, idx) => {
+      if (typeof u === "string") {
+        return { id: `user-str-${idx}`, name: u, role: "" };
+      }
+      if (u && typeof u === "object" && u.name) {
+        return { id: u.id || `user-${idx}`, name: String(u.name), role: String(u.role || "") };
+      }
+      return null;
+    })
+    .filter(Boolean);
+}
+
+function readLocalStorage() {
+  let companies = [];
+  let tasks = [];
+  let users = [];
+
+  try {
+    const rawCompanies = localStorage.getItem(STORAGE_KEYS.companies);
+    const rawTasks = localStorage.getItem(STORAGE_KEYS.tasks);
+    const rawUsers = localStorage.getItem(STORAGE_KEYS.users);
+    companies = rawCompanies ? JSON.parse(rawCompanies) : [];
+    tasks = rawTasks ? JSON.parse(rawTasks) : [];
+    users = rawUsers ? normalizeUsers(JSON.parse(rawUsers)) : [];
+  } catch {
+    companies = [];
+    tasks = [];
+    users = [];
+  }
+
+  // Pre-seed default companies only if none exist yet
+  if (!Array.isArray(companies) || companies.length === 0) {
+    companies = DEFAULT_COMPANIES;
+    localStorage.setItem(STORAGE_KEYS.companies, JSON.stringify(companies));
+
+    if (!localStorage.getItem(STORAGE_KEYS.seeded)) {
+      tasks = buildSampleTasks();
+      localStorage.setItem(STORAGE_KEYS.tasks, JSON.stringify(tasks));
+      localStorage.setItem(STORAGE_KEYS.seeded, "true");
+    }
+  }
+
+  // Pre-seed default team members only if none exist yet
+  if (!Array.isArray(users) || users.length === 0) {
+    users = DEFAULT_TEAM_MEMBERS;
+    localStorage.setItem(STORAGE_KEYS.users, JSON.stringify(users));
+  }
+
+  return {
+    companies,
+    tasks: Array.isArray(tasks) ? tasks : [],
+    users,
+  };
+}
+
+function writeLocalStorage({ companies, tasks, users }) {
+  if (companies !== undefined) {
+    localStorage.setItem(STORAGE_KEYS.companies, JSON.stringify(companies));
+  }
+  if (tasks !== undefined) {
+    localStorage.setItem(STORAGE_KEYS.tasks, JSON.stringify(tasks));
+  }
+  if (users !== undefined) {
+    localStorage.setItem(STORAGE_KEYS.users, JSON.stringify(users));
+  }
+}
+
+async function postToAppsScript(payload) {
+  const response = await fetch(APPS_SCRIPT_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "text/plain;charset=utf-8",
+    },
+    body: JSON.stringify(payload),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Sync failed (${response.status})`);
+  }
+
+  const text = await response.text();
+  try {
+    return JSON.parse(text);
+  } catch {
+    return { ok: true };
+  }
+}
+
+export async function fetchAllData() {
+  if (!isLiveBackendConfigured()) {
+    return readLocalStorage();
+  }
+
+  const url = `${APPS_SCRIPT_URL}${APPS_SCRIPT_URL.includes("?") ? "&" : "?"}action=getAll`;
+  const response = await fetch(url, { method: "GET" });
+  if (!response.ok) {
+    throw new Error(`Failed to fetch data (${response.status})`);
+  }
+
+  const data = await response.json();
+  let companies = Array.isArray(data.companies) ? data.companies : [];
+  const tasks = Array.isArray(data.tasks) ? data.tasks : [];
+  let users = normalizeUsers(data.users);
+
+  // Pre-seed default companies ONLY if the backend has none
+  if (companies.length === 0) {
+    const seeded = [];
+    for (const comp of DEFAULT_COMPANIES) {
+      await postToAppsScript({ action: "addCompany", company: comp });
+      seeded.push(comp);
+    }
+    companies = seeded;
+  }
+
+  // Pre-seed default team members ONLY if the backend has none
+  if (users.length === 0) {
+    users = DEFAULT_TEAM_MEMBERS;
+  }
+
+  return { companies, tasks, users };
+}
+
+// ── Company CRUD ────────────────────────────────────────────────
+export async function addCompany(name) {
+  const company = {
+    id: generateId("comp"),
+    name: name.trim(),
+  };
+
+  if (!isLiveBackendConfigured()) {
+    const state = readLocalStorage();
+    writeLocalStorage({ companies: [...state.companies, company] });
+    return company;
+  }
+
+  const res = await postToAppsScript({ action: "addCompany", company });
+  return res.company || company;
+}
+
+export async function updateCompany(companyData) {
+  const company = {
+    ...companyData,
+    name: companyData.name.trim(),
+  };
+
+  if (!isLiveBackendConfigured()) {
+    const state = readLocalStorage();
+    const updatedCompanies = state.companies.map((c) => (c.id === company.id ? company : c));
+    writeLocalStorage({ companies: updatedCompanies });
+    return company;
+  }
+
+  const res = await postToAppsScript({ action: "updateCompany", company });
+  return res.company || company;
+}
+
+export async function deleteCompany(companyId) {
+  if (!isLiveBackendConfigured()) {
+    const state = readLocalStorage();
+    const updatedCompanies = state.companies.filter((c) => c.id !== companyId);
+    const updatedTasks = state.tasks.filter((t) => t.companyId !== companyId);
+    writeLocalStorage({ companies: updatedCompanies, tasks: updatedTasks });
+    return { ok: true, id: companyId };
+  }
+
+  return postToAppsScript({ action: "deleteCompany", id: companyId });
+}
+
+// ── Team Member / User CRUD ─────────────────────────────────────
+export async function addUser({ name, role = "" }) {
+  const user = {
+    id: generateId("user"),
+    name: name.trim(),
+    role: role.trim(),
+  };
+
+  if (!isLiveBackendConfigured()) {
+    const state = readLocalStorage();
+    writeLocalStorage({ users: [...state.users, user] });
+    return user;
+  }
+
+  const res = await postToAppsScript({ action: "addUser", user });
+  return res.user || user;
+}
+
+export async function updateUser(userData, previousName) {
+  const user = {
+    ...userData,
+    name: userData.name.trim(),
+    role: (userData.role || "").trim(),
+  };
+
+  if (!isLiveBackendConfigured()) {
+    const state = readLocalStorage();
+    const updatedUsers = state.users.map((u) => (u.id === user.id ? user : u));
+    let updatedTasks = state.tasks;
+    if (previousName && previousName !== user.name) {
+      updatedTasks = state.tasks.map((t) =>
+        t.assignee === previousName ? { ...t, assignee: user.name } : t
+      );
+    }
+    writeLocalStorage({ users: updatedUsers, tasks: updatedTasks });
+    return user;
+  }
+
+  const res = await postToAppsScript({ action: "updateUser", user, previousName });
+  return res.user || user;
+}
+
+export async function deleteUser(userId) {
+  if (!isLiveBackendConfigured()) {
+    const state = readLocalStorage();
+    const updatedUsers = state.users.filter((u) => u.id !== userId);
+    writeLocalStorage({ users: updatedUsers });
+    return { ok: true, id: userId };
+  }
+
+  return postToAppsScript({ action: "deleteUser", id: userId });
+}
+
+// ── Task CRUD ───────────────────────────────────────────────────
+export async function createTask(taskData) {
+  const task = {
+    ...taskData,
+    id: generateId("task"),
+    updatedAt: new Date().toISOString(),
+  };
+
+  if (!isLiveBackendConfigured()) {
+    const state = readLocalStorage();
+    writeLocalStorage({ tasks: [...state.tasks, task] });
+    return task;
+  }
+
+  const res = await postToAppsScript({ action: "createTask", task });
+  return res.task || task;
+}
+
+export async function updateTask(taskData) {
+  const task = {
+    ...taskData,
+    updatedAt: new Date().toISOString(),
+  };
+
+  if (!isLiveBackendConfigured()) {
+    const state = readLocalStorage();
+    const updatedTasks = state.tasks.map((t) => (t.id === task.id ? task : t));
+    writeLocalStorage({ tasks: updatedTasks });
+    return task;
+  }
+
+  const res = await postToAppsScript({ action: "updateTask", task });
+  return res.task || task;
+}
+
+export async function deleteTask(taskId) {
+  if (!isLiveBackendConfigured()) {
+    const state = readLocalStorage();
+    const updatedTasks = state.tasks.filter((t) => t.id !== taskId);
+    writeLocalStorage({ tasks: updatedTasks });
+    return { ok: true, id: taskId };
+  }
+
+  return postToAppsScript({ action: "deleteTask", id: taskId });
+}
