@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { ChevronLeft, ChevronRight, Plus, AlertCircle } from "lucide-react";
-import { formatMonthYear, formatShortDate, getMonthMatrix, getTaskCalendarDate, isOverdue, toLocalDateKey } from "../utils/date";
+import { formatMonthYear, formatShortDate, getMonthMatrix, isOverdue, toLocalDateKey } from "../utils/date";
 import { getPlatformMeta, parsePlatforms } from "../config";
 import { PlatformIcon } from "./PlatformBadge";
 
@@ -22,11 +22,24 @@ export default function CalendarView({
 
   const tasksByDate = useMemo(() => {
     const map = {};
-    for (const task of tasks) {
-      const dateKey = getTaskCalendarDate(task);
-      if (!dateKey) continue;
+    const addEntry = (dateKey, task, entryType) => {
+      if (!dateKey) return;
       if (!map[dateKey]) map[dateKey] = [];
-      map[dateKey].push(task);
+      map[dateKey].push({ task, entryType });
+    };
+
+    for (const task of tasks) {
+      const createdKey = toLocalDateKey(
+        task.created_at || task.createdAt || task.updated_at || task.updatedAt
+      );
+      const dueKey = toLocalDateKey(task.deadline);
+
+      if (createdKey && dueKey && createdKey === dueKey) {
+        addEntry(createdKey, task, "both");
+      } else {
+        if (createdKey) addEntry(createdKey, task, "created");
+        if (dueKey) addEntry(dueKey, task, "due");
+      }
     }
     return map;
   }, [tasks]);
@@ -131,22 +144,31 @@ export default function CalendarView({
 
                   {/* Task Pills (scrollable when multiple tasks share a day) */}
                   <div className="max-h-[140px] overflow-y-auto space-y-1 pr-0.5">
-                    {dayTasks.map((task) => {
+                    {dayTasks.map(({ task, entryType }) => {
                       const taskPlatforms = parsePlatforms(task.platform);
                       const overdue = isOverdue(task.deadline, task.status);
                       const isPublished = task.status === "Published";
+                      const isDueEntry = entryType === "due";
+                      const isBothEntry = entryType === "both";
+
+                      const cardStyle = isDueEntry
+                        ? isPublished
+                          ? "border-emerald-300/80 bg-emerald-50/80 dark:border-emerald-800/70 dark:bg-emerald-950/40"
+                          : overdue
+                          ? "border-rose-300 bg-rose-50/90 dark:border-rose-800/70 dark:bg-rose-950/40"
+                          : "border-amber-300/80 bg-amber-50/80 dark:border-amber-800/70 dark:bg-amber-950/35"
+                        : overdue && !isPublished
+                        ? "border-rose-300 bg-rose-50/80 dark:border-rose-800/70 dark:bg-rose-950/35"
+                        : isPublished
+                        ? "border-emerald-200/80 bg-emerald-50/60 dark:border-emerald-900/60 dark:bg-emerald-950/30 opacity-85"
+                        : "border-slate-200/90 bg-slate-50/90 dark:border-slate-700/80 dark:bg-slate-800/80 hover:border-indigo-300 dark:hover:border-indigo-600";
+
                       return (
                         <button
-                          key={task.id}
+                          key={`${task.id}-${entryType}`}
                           type="button"
                           onClick={() => onEditTask(task)}
-                          className={`w-full rounded-md border px-1.5 py-1 text-left transition-all hover:shadow-sm ${
-                            overdue
-                              ? "border-rose-300 bg-rose-50/90 dark:border-rose-800/70 dark:bg-rose-950/40"
-                              : isPublished
-                              ? "border-emerald-200/80 bg-emerald-50/60 dark:border-emerald-900/60 dark:bg-emerald-950/30 opacity-85"
-                              : "border-slate-200/90 bg-slate-50/90 dark:border-slate-700/80 dark:bg-slate-800/80 hover:border-indigo-300 dark:hover:border-indigo-600"
-                          }`}
+                          className={`w-full rounded-md border px-1.5 py-1 text-left transition-all hover:shadow-sm ${cardStyle}`}
                         >
                           <div className="flex items-center gap-1">
                             <div className="flex items-center gap-0.5 shrink-0">
@@ -161,7 +183,7 @@ export default function CalendarView({
                             </div>
                             <span
                               className={`truncate text-[11px] font-medium ${
-                                overdue
+                                overdue && !isPublished
                                   ? "text-rose-800 dark:text-rose-200"
                                   : isPublished
                                   ? "line-through text-slate-500 dark:text-slate-400"
@@ -170,23 +192,59 @@ export default function CalendarView({
                             >
                               {task.title}
                             </span>
-                            {overdue && (
+                            {overdue && !isPublished && (
                               <AlertCircle className="ml-auto h-3 w-3 shrink-0 text-rose-500" />
                             )}
                           </div>
-                          {task.deadline && (
-                            <div className="mt-0.5 flex items-center justify-between">
+
+                          <div className="mt-0.5 flex flex-wrap items-center gap-1">
+                            {isBothEntry && (
                               <span
-                                className={`inline-flex items-center rounded px-1 py-0.2 text-[9px] font-medium ${
-                                  overdue
+                                className={`inline-flex items-center rounded px-1 py-0.2 text-[9px] font-semibold ${
+                                  isPublished
+                                    ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300"
+                                    : overdue
                                     ? "bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300"
-                                    : "bg-slate-200/70 text-slate-600 dark:bg-slate-700/70 dark:text-slate-300"
+                                    : "bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300"
                                 }`}
                               >
-                                Due: {formatShortDate(task.deadline)}
+                                Added • Due Today
                               </span>
-                            </div>
-                          )}
+                            )}
+
+                            {entryType === "created" && (
+                              <>
+                                <span className="inline-flex items-center rounded bg-slate-200/80 px-1 py-0.2 text-[9px] font-semibold text-slate-600 dark:bg-slate-700/80 dark:text-slate-300">
+                                  Added
+                                </span>
+                                {task.deadline && (
+                                  <span
+                                    className={`inline-flex items-center rounded px-1 py-0.2 text-[9px] font-medium ${
+                                      overdue
+                                        ? "bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300"
+                                        : "bg-slate-200/60 text-slate-600 dark:bg-slate-700/60 dark:text-slate-300"
+                                    }`}
+                                  >
+                                    Due: {formatShortDate(task.deadline)}
+                                  </span>
+                                )}
+                              </>
+                            )}
+
+                            {entryType === "due" && (
+                              <span
+                                className={`inline-flex items-center rounded px-1 py-0.2 text-[9px] font-semibold ${
+                                  isPublished
+                                    ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300"
+                                    : overdue
+                                    ? "bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300"
+                                    : "bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300"
+                                }`}
+                              >
+                                {isPublished ? "Done" : overdue ? "Overdue" : "Due"}
+                              </span>
+                            )}
+                          </div>
                         </button>
                       );
                     })}
