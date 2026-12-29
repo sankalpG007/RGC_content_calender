@@ -1,6 +1,6 @@
 // Paste your deployed Google Apps Script Web App "/exec" URL here.
 // Leave empty ("") to run in automatic localStorage mode for local testing.
-export const APPS_SCRIPT_URL = "";
+export const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzk6BxB12JJ6KRndB3BFDnfdVB-WUlLHrlBnsgSTjbMUjv_e7Cgu6JnttCGmN3Rhf3p/exec";
 
 // Auto-refresh interval (in ms) when connected to Google Apps Script
 export const AUTO_REFRESH_INTERVAL_MS = 30000;

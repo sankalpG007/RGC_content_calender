@@ -1,3 +1,4 @@
+import { useState, useEffect } from "react";
 import {
   Building2,
   Plus,
@@ -13,6 +14,24 @@ import {
   Wifi,
   HardDrive,
 } from "lucide-react";
+
+function formatLiveClock(date) {
+  const datePart = date.toLocaleDateString("en-IN", {
+    timeZone: "Asia/Kolkata",
+    weekday: "short",
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+  const timePart = date.toLocaleTimeString("en-IN", {
+    timeZone: "Asia/Kolkata",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: true,
+  });
+  return `${datePart} • ${timePart.toUpperCase()}`;
+}
 
 export default function Header({
   companies,
@@ -31,6 +50,13 @@ export default function Header({
   darkMode,
   onToggleDarkMode,
 }) {
+  const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(id);
+  }, []);
+
   const formattedSync = lastSyncedAt
     ? lastSyncedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
     : "—";
@@ -53,7 +79,7 @@ export default function Header({
                 {isLiveBackend ? (
                   <>
                     <Wifi className="h-3 w-3 text-emerald-500" />
-                    <span>Live sync · {formattedSync}</span>
+                    <span>Synced · {formattedSync}</span>
                   </>
                 ) : (
                   <>
@@ -61,6 +87,10 @@ export default function Header({
                     <span>Local mode · {formattedSync}</span>
                   </>
                 )}
+                <span className="hidden xl:inline text-slate-300 dark:text-slate-700">|</span>
+                <span className="hidden xl:inline font-medium tabular-nums text-slate-600 dark:text-slate-300">
+                  {formatLiveClock(now)}
+                </span>
               </div>
             </div>
 

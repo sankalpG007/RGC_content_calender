@@ -180,24 +180,33 @@ function writeLocalStorage({ companies, tasks, users }) {
   }
 }
 
-async function postToAppsScript(payload) {
-  const response = await fetch(APPS_SCRIPT_URL, {
-    method: "POST",
-    headers: {
-      "Content-Type": "text/plain;charset=utf-8",
-    },
-    body: JSON.stringify(payload),
-  });
-
-  if (!response.ok) {
-    throw new Error(`Sync failed (${response.status})`);
-  }
-
-  const text = await response.text();
+async function postToAppsScript(action, payload) {
   try {
-    return JSON.parse(text);
-  } catch {
-    return { ok: true };
+    const response = await fetch(APPS_SCRIPT_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "text/plain;charset=utf-8",
+      },
+      body: JSON.stringify({ action, payload }),
+    });
+
+    const text = await response.text();
+    if (!response.ok) {
+      console.error(`[RGC Sync] POST ${action} failed (${response.status}):`, text);
+      throw new Error(`Sync failed (${response.status})`);
+    }
+
+    try {
+      const parsed = JSON.parse(text);
+      console.log(`[RGC Sync] POST ${action} ok:`, parsed);
+      return parsed;
+    } catch {
+      console.log(`[RGC Sync] POST ${action} raw ok:`, text);
+      return { ok: true };
+    }
+  } catch (err) {
+    console.error(`[RGC Sync] POST ${action} error:`, err);
+    throw err;
   }
 }
 
@@ -207,32 +216,41 @@ export async function fetchAllData() {
   }
 
   const url = `${APPS_SCRIPT_URL}${APPS_SCRIPT_URL.includes("?") ? "&" : "?"}action=getAll`;
-  const response = await fetch(url, { method: "GET" });
-  if (!response.ok) {
-    throw new Error(`Failed to fetch data (${response.status})`);
-  }
-
-  const data = await response.json();
-  let companies = Array.isArray(data.companies) ? data.companies : [];
-  const tasks = Array.isArray(data.tasks) ? data.tasks : [];
-  let users = normalizeUsers(data.users);
-
-  // Pre-seed default companies ONLY if the backend has none
-  if (companies.length === 0) {
-    const seeded = [];
-    for (const comp of DEFAULT_COMPANIES) {
-      await postToAppsScript({ action: "addCompany", company: comp });
-      seeded.push(comp);
+  try {
+    const response = await fetch(url, { method: "GET", cache: "no-store" });
+    const text = await response.text();
+    if (!response.ok) {
+      console.error(`[RGC Sync] GET getAll failed (${response.status}):`, text);
+      throw new Error(`Sync failed (${response.status})`);
     }
-    companies = seeded;
-  }
 
-  // Pre-seed default team members ONLY if the backend has none
-  if (users.length === 0) {
-    users = DEFAULT_TEAM_MEMBERS;
-  }
+    const data = JSON.parse(text);
+    console.log("[RGC Sync] GET getAll ok:", data);
 
-  return { companies, tasks, users };
+    let companies = Array.isArray(data.companies) ? data.companies : [];
+    const tasks = Array.isArray(data.tasks) ? data.tasks : [];
+    let users = normalizeUsers(data.users);
+
+    // Pre-seed default companies ONLY if the backend has none
+    if (companies.length === 0) {
+      const seeded = [];
+      for (const comp of DEFAULT_COMPANIES) {
+        await postToAppsScript("addCompany", comp);
+        seeded.push(comp);
+      }
+      companies = seeded;
+    }
+
+    // Pre-seed default team members ONLY if the backend has none
+    if (users.length === 0) {
+      users = DEFAULT_TEAM_MEMBERS;
+    }
+
+    return { companies, tasks, users };
+  } catch (err) {
+    console.error("[RGC Sync] GET getAll error:", err);
+    throw err;
+  }
 }
 
 // ── Company CRUD ────────────────────────────────────────────────
@@ -248,7 +266,7 @@ export async function addCompany(name) {
     return company;
   }
 
-  const res = await postToAppsScript({ action: "addCompany", company });
+  const res = await postToAppsScript("addCompany", company);
   return res.company || company;
 }
 
@@ -265,7 +283,7 @@ export async function updateCompany(companyData) {
     return company;
   }
 
-  const res = await postToAppsScript({ action: "updateCompany", company });
+  const res = await postToAppsScript("updateCompany", company);
   return res.company || company;
 }
 
@@ -278,7 +296,7 @@ export async function deleteCompany(companyId) {
     return { ok: true, id: companyId };
   }
 
-  return postToAppsScript({ action: "deleteCompany", id: companyId });
+  return postToAppsScript("deleteCompany", { id: companyId });
 }
 
 // ── Team Member / User CRUD ─────────────────────────────────────
@@ -295,7 +313,7 @@ export async function addUser({ name, role = "" }) {
     return user;
   }
 
-  const res = await postToAppsScript({ action: "addUser", user });
+  const res = await postToAppsScript("addUser", user);
   return res.user || user;
 }
 
@@ -319,7 +337,7 @@ export async function updateUser(userData, previousName) {
     return user;
   }
 
-  const res = await postToAppsScript({ action: "updateUser", user, previousName });
+  const res = await postToAppsScript("updateUser", { ...user, previousName });
   return res.user || user;
 }
 
@@ -331,7 +349,7 @@ export async function deleteUser(userId) {
     return { ok: true, id: userId };
   }
 
-  return postToAppsScript({ action: "deleteUser", id: userId });
+  return postToAppsScript("deleteUser", { id: userId });
 }
 
 // ── Task CRUD ───────────────────────────────────────────────────
@@ -348,7 +366,7 @@ export async function createTask(taskData) {
     return task;
   }
 
-  const res = await postToAppsScript({ action: "createTask", task });
+  const res = await postToAppsScript("createTask", task);
   return res.task || task;
 }
 
@@ -365,7 +383,7 @@ export async function updateTask(taskData) {
     return task;
   }
 
-  const res = await postToAppsScript({ action: "updateTask", task });
+  const res = await postToAppsScript("updateTask", task);
   return res.task || task;
 }
 
@@ -377,5 +395,5 @@ export async function deleteTask(taskId) {
     return { ok: true, id: taskId };
   }
 
-  return postToAppsScript({ action: "deleteTask", id: taskId });
+  return postToAppsScript("deleteTask", { id: taskId });
 }
