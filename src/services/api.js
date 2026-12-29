@@ -228,7 +228,12 @@ export async function fetchAllData() {
     console.log("[RGC Sync] GET getAll ok:", data);
 
     let companies = Array.isArray(data.companies) ? data.companies : [];
-    const tasks = Array.isArray(data.tasks) ? data.tasks : [];
+    const tasks = Array.isArray(data.tasks)
+      ? data.tasks.map((row) => {
+          const cid = String(row.company_id || row.companyId || "").trim();
+          return { ...row, company_id: cid, companyId: cid };
+        })
+      : [];
     // Use data.users directly from Google Sheets even when empty []
     const users = normalizeUsers(data.users);
 
@@ -376,9 +381,12 @@ export async function deleteUser(userId) {
 export async function createTask(taskData) {
   const nowIso = new Date().toISOString();
   const todayIST = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  const companyId = String(taskData.company_id || taskData.companyId || "").trim();
   const task = {
     ...taskData,
     id: generateId("task"),
+    company_id: companyId,
+    companyId,
     created_at: taskData.created_at || todayIST,
     updated_at: nowIso,
     updatedAt: nowIso,
@@ -392,13 +400,16 @@ export async function createTask(taskData) {
 
   const res = await postToAppsScript("createTask", task);
   const resolvedId = res?.id || res?.task?.id || task.id;
-  return { ...task, ...(res?.task || {}), id: resolvedId };
+  return { ...task, ...(res?.task || {}), id: resolvedId, company_id: companyId, companyId };
 }
 
 export async function updateTask(taskData) {
   const nowIso = new Date().toISOString();
+  const companyId = String(taskData.company_id || taskData.companyId || "").trim();
   const task = {
     ...taskData,
+    company_id: companyId,
+    companyId,
     updated_at: nowIso,
     updatedAt: nowIso,
   };
@@ -411,7 +422,7 @@ export async function updateTask(taskData) {
   }
 
   const res = await postToAppsScript("updateTask", task);
-  return res.task || task;
+  return { ...(res.task || task), company_id: companyId, companyId };
 }
 
 export async function deleteTask(taskId) {
