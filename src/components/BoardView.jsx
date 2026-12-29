@@ -79,12 +79,14 @@ export default function BoardView({ tasks, onEditTask, onAddTaskWithStatus }) {
                           {task.assignee || "Unassigned"}
                         </span>
                         <span
-                          className={`inline-flex items-center gap-1 ${
-                            overdue ? "font-semibold text-rose-600 dark:text-rose-400" : ""
+                          className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 ${
+                            overdue
+                              ? "bg-rose-50 dark:bg-rose-950/60 font-semibold text-rose-600 dark:text-rose-400"
+                              : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
                           }`}
                         >
                           <CalendarIcon className="h-3 w-3" />
-                          {formatShortDate(task.deadline)}
+                          Due: {formatShortDate(task.deadline)}
                         </span>
                       </div>
                     </button>

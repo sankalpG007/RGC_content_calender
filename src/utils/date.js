@@ -16,14 +16,44 @@ export function addDaysISO(baseISO, days) {
   return toISODate(dt);
 }
 
+export function normalizeDate(value) {
+  if (!value) return "";
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value.trim())) {
+    return value.trim();
+  }
+  const dt = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(dt.getTime())) return "";
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(dt);
+  const year = parts.find((p) => p.type === "year")?.value;
+  const month = parts.find((p) => p.type === "month")?.value;
+  const day = parts.find((p) => p.type === "day")?.value;
+  return year && month && day ? `${year}-${month}-${day}` : "";
+}
+
+export function getTaskCalendarDate(task) {
+  if (!task) return "";
+  return (
+    normalizeDate(task.created_at || task.createdAt || task.updated_at || task.updatedAt) ||
+    normalizeDate(task.deadline)
+  );
+}
+
 export function isOverdue(deadline, status) {
   if (!deadline || status === "Published") return false;
-  return deadline < getTodayISO();
+  const normalized = normalizeDate(deadline);
+  if (!normalized) return false;
+  return normalized < getTodayISO();
 }
 
 export function formatShortDate(isoDate) {
-  if (!isoDate) return "—";
-  const [y, m, d] = isoDate.split("-").map(Number);
+  const normalized = normalizeDate(isoDate);
+  if (!normalized) return "—";
+  const [y, m, d] = normalized.split("-").map(Number);
   if (!y || !m || !d) return isoDate;
   const dt = new Date(y, m - 1, d);
   return dt.toLocaleDateString("en-IN", { day: "numeric", month: "short" });

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { ChevronLeft, ChevronRight, Plus, AlertCircle } from "lucide-react";
-import { formatMonthYear, getMonthMatrix, isOverdue } from "../utils/date";
+import { formatMonthYear, formatShortDate, getMonthMatrix, getTaskCalendarDate, isOverdue } from "../utils/date";
 import { getPlatformMeta, parsePlatforms } from "../config";
 import { PlatformIcon } from "./PlatformBadge";
 
@@ -21,9 +21,10 @@ export default function CalendarView({
   const tasksByDate = useMemo(() => {
     const map = {};
     for (const task of tasks) {
-      if (!task.deadline) continue;
-      if (!map[task.deadline]) map[task.deadline] = [];
-      map[task.deadline].push(task);
+      const dateKey = getTaskCalendarDate(task);
+      if (!dateKey) continue;
+      if (!map[dateKey]) map[dateKey] = [];
+      map[dateKey].push(task);
     }
     return map;
   }, [tasks]);
@@ -163,6 +164,19 @@ export default function CalendarView({
                               <AlertCircle className="ml-auto h-3 w-3 shrink-0 text-rose-500" />
                             )}
                           </div>
+                          {task.deadline && (
+                            <div className="mt-0.5 flex items-center justify-between">
+                              <span
+                                className={`inline-flex items-center rounded px-1 py-0.2 text-[9px] font-medium ${
+                                  overdue
+                                    ? "bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300"
+                                    : "bg-slate-200/70 text-slate-600 dark:bg-slate-700/70 dark:text-slate-300"
+                                }`}
+                              >
+                                Due: {formatShortDate(task.deadline)}
+                              </span>
+                            </div>
+                          )}
                         </button>
                       );
                     })}

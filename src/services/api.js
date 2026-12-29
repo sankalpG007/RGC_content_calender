@@ -374,10 +374,13 @@ export async function deleteUser(userId) {
 
 // ── Task CRUD ───────────────────────────────────────────────────
 export async function createTask(taskData) {
+  const nowIso = new Date().toISOString();
   const task = {
     ...taskData,
     id: generateId("task"),
-    updatedAt: new Date().toISOString(),
+    created_at: taskData.created_at || nowIso,
+    updated_at: nowIso,
+    updatedAt: nowIso,
   };
 
   if (!isLiveBackendConfigured()) {
@@ -387,13 +390,16 @@ export async function createTask(taskData) {
   }
 
   const res = await postToAppsScript("createTask", task);
-  return res.task || task;
+  const resolvedId = res?.id || res?.task?.id || task.id;
+  return { ...task, ...(res?.task || {}), id: resolvedId };
 }
 
 export async function updateTask(taskData) {
+  const nowIso = new Date().toISOString();
   const task = {
     ...taskData,
-    updatedAt: new Date().toISOString(),
+    updated_at: nowIso,
+    updatedAt: nowIso,
   };
 
   if (!isLiveBackendConfigured()) {

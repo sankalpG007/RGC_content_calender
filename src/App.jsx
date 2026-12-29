@@ -105,7 +105,17 @@ export default function App() {
       try {
         const data = await fetchAllData();
         setCompanies(data.companies);
-        setTasks(data.tasks);
+        setTasks((prev) => {
+          if (!silent) return data.tasks;
+          // Merge cleanly so a newly created task isn't wiped out before Sheet returns it
+          const remoteIds = new Set(data.tasks.map((t) => String(t.id)));
+          const localOnlyRecent = prev.filter((t) => {
+            if (remoteIds.has(String(t.id))) return false;
+            const ts = new Date(t.created_at || t.updated_at || t.updatedAt || 0).getTime();
+            return Date.now() - ts < 60000;
+          });
+          return [...data.tasks, ...localOnlyRecent];
+        });
         setUsers(data.users || []);
         setLastSyncedAt(new Date());
 
@@ -149,9 +159,14 @@ export default function App() {
     [companies, activeCompanyId]
   );
 
-  // Tasks isolated to the active company
+  // Tasks isolated to the active company (string-safe comparison for Google Sheets)
   const companyTasks = useMemo(
-    () => tasks.filter((t) => t.companyId === activeCompanyId),
+    () =>
+      tasks.filter(
+        (t) =>
+          String(t.companyId ?? t.company_id ?? "").trim() ===
+          String(activeCompanyId).trim()
+      ),
     [tasks, activeCompanyId]
   );
 
