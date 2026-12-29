@@ -214,7 +214,14 @@ export default function App() {
         ) {
           return false;
         }
-        if (assigneeFilter !== "all" && t.assignee !== assigneeFilter) return false;
+        if (
+          assigneeFilter &&
+          assigneeFilter !== "all" &&
+          String(t.assignee || "").trim().toLowerCase() !==
+            String(assigneeFilter).trim().toLowerCase()
+        ) {
+          return false;
+        }
         if (statusFilter === "overdue") {
           if (!isOverdue(t.deadline, t.status)) return false;
         } else if (statusFilter !== "all" && t.status !== statusFilter) {

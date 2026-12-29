@@ -13,7 +13,7 @@ export function isLiveBackendConfigured() {
 }
 
 function generateId(prefix) {
-  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+  return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 }
 
 function buildSampleTasks() {

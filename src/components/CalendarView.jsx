@@ -113,14 +113,14 @@ export default function CalendarView({
                       onClick={() => onAddTaskOnDate(cell.dateISO)}
                       title={`Add task on ${cell.dateISO}`}
                       aria-label={`Add task on ${cell.dateISO}`}
-                      className="flex h-5 w-5 items-center justify-center rounded-md text-slate-400 opacity-0 group-hover:opacity-100 focus:opacity-100 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-indigo-950/60 dark:hover:text-indigo-400 transition-all sm:opacity-0 max-sm:opacity-70"
+                      className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-slate-400 opacity-60 group-hover:opacity-100 focus:opacity-100 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-indigo-950/60 dark:hover:text-indigo-400 transition-all"
                     >
                       <Plus className="h-3.5 w-3.5" />
                     </button>
                   </div>
 
-                  {/* Task Pills */}
-                  <div className="space-y-1">
+                  {/* Task Pills (scrollable when multiple tasks share a day) */}
+                  <div className="max-h-[140px] overflow-y-auto space-y-1 pr-0.5">
                     {dayTasks.map((task) => {
                       const taskPlatforms = parsePlatforms(task.platform);
                       const overdue = isOverdue(task.deadline, task.status);
