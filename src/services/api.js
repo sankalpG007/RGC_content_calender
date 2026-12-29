@@ -375,10 +375,11 @@ export async function deleteUser(userId) {
 // ── Task CRUD ───────────────────────────────────────────────────
 export async function createTask(taskData) {
   const nowIso = new Date().toISOString();
+  const todayIST = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
   const task = {
     ...taskData,
     id: generateId("task"),
-    created_at: taskData.created_at || nowIso,
+    created_at: taskData.created_at || todayIST,
     updated_at: nowIso,
     updatedAt: nowIso,
   };
