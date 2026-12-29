@@ -229,7 +229,8 @@ export async function fetchAllData() {
 
     let companies = Array.isArray(data.companies) ? data.companies : [];
     const tasks = Array.isArray(data.tasks) ? data.tasks : [];
-    let users = normalizeUsers(data.users);
+    // Use data.users directly from Google Sheets even when empty []
+    const users = normalizeUsers(data.users);
 
     // Pre-seed default companies ONLY if the backend has none
     if (companies.length === 0) {
@@ -239,11 +240,6 @@ export async function fetchAllData() {
         seeded.push(comp);
       }
       companies = seeded;
-    }
-
-    // Pre-seed default team members ONLY if the backend has none
-    if (users.length === 0) {
-      users = DEFAULT_TEAM_MEMBERS;
     }
 
     return { companies, tasks, users };
@@ -314,7 +310,8 @@ export async function addUser({ name, role = "" }) {
   }
 
   const res = await postToAppsScript("addUser", user);
-  return res.user || user;
+  const resolvedId = res?.id || res?.user?.id || user.id;
+  return { ...user, ...(res?.user || {}), id: resolvedId };
 }
 
 export async function updateUser(userData, previousName) {
@@ -351,6 +348,11 @@ export async function updateUser(userData, previousName) {
 
   const data = await res.json();
   console.log("updateUser response:", data);
+
+  if (data && data.ok === false && data.error === "Not found") {
+    console.warn("updateUser returned 'Not found' — creating row via addUser:", payload);
+    return addUser({ name: user.name, role: user.role });
+  }
 
   if (!data || !data.ok) {
     throw new Error(data?.error || `updateUser failed (${res.status})`);
