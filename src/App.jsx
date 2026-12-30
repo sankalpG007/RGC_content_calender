@@ -292,7 +292,11 @@ export default function App() {
     const created = await addUser(userData);
     setUsers((prev) => [...prev, created]);
     setLastSyncedAt(new Date());
-    showToast(`Added "${created.name}" to team`);
+    showToast(
+      created.emailSent
+        ? "Member added & welcome email sent!"
+        : `Added "${created.name}" to team`
+    );
   };
 
   const handleUpdateUser = async (userData, previousName) => {

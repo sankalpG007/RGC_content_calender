@@ -115,10 +115,15 @@ function normalizeUsers(rawUsers) {
   return rawUsers
     .map((u, idx) => {
       if (typeof u === "string") {
-        return { id: `user-str-${idx}`, name: u, role: "" };
+        return { id: `user-str-${idx}`, name: u, role: "", email: "" };
       }
       if (u && typeof u === "object" && u.name) {
-        return { id: u.id || `user-${idx}`, name: String(u.name), role: String(u.role || "") };
+        return {
+          id: u.id || `user-${idx}`,
+          name: String(u.name),
+          role: String(u.role || ""),
+          email: String(u.email || ""),
+        };
       }
       return null;
     })
@@ -301,22 +306,28 @@ export async function deleteCompany(companyId) {
 }
 
 // ── Team Member / User CRUD ─────────────────────────────────────
-export async function addUser({ name, role = "" }) {
+export async function addUser({ name, role = "", email = "" }) {
   const user = {
     id: generateId("user"),
     name: name.trim(),
     role: role.trim(),
+    email: email.trim(),
   };
 
   if (!isLiveBackendConfigured()) {
     const state = readLocalStorage();
     writeLocalStorage({ users: [...state.users, user] });
-    return user;
+    return { ...user, emailSent: false };
   }
 
   const res = await postToAppsScript("addUser", user);
   const resolvedId = res?.id || res?.user?.id || user.id;
-  return { ...user, ...(res?.user || {}), id: resolvedId };
+  return {
+    ...user,
+    ...(res?.user || {}),
+    id: resolvedId,
+    emailSent: Boolean(res?.emailSent),
+  };
 }
 
 export async function updateUser(userData, previousName) {
@@ -324,6 +335,7 @@ export async function updateUser(userData, previousName) {
     id: userData.id,
     name: userData.name.trim(),
     role: (userData.role || "").trim(),
+    email: (userData.email || "").trim(),
   };
 
   if (!isLiveBackendConfigured()) {
@@ -339,7 +351,7 @@ export async function updateUser(userData, previousName) {
     return user;
   }
 
-  const payload = { id: user.id, name: user.name, role: user.role };
+  const payload = { id: user.id, name: user.name, role: user.role, email: user.email };
   console.log("updateUser payload:", payload);
 
   const res = await fetch(APPS_SCRIPT_URL, {
@@ -356,7 +368,7 @@ export async function updateUser(userData, previousName) {
 
   if (data && data.ok === false && data.error === "Not found") {
     console.warn("updateUser returned 'Not found' — creating row via addUser:", payload);
-    return addUser({ name: user.name, role: user.role });
+    return addUser({ name: user.name, role: user.role, email: user.email });
   }
 
   if (!data || !data.ok) {

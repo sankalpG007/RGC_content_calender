@@ -11,9 +11,11 @@ export default function ManageTeamModal({
 }) {
   const [newName, setNewName] = useState("");
   const [newRole, setNewRole] = useState("");
+  const [newEmail, setNewEmail] = useState("");
   const [editingId, setEditingId] = useState(null);
   const [editName, setEditName] = useState("");
   const [editRole, setEditRole] = useState("");
+  const [editEmail, setEditEmail] = useState("");
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -22,6 +24,7 @@ export default function ManageTeamModal({
     if (isOpen) {
       setNewName("");
       setNewRole("");
+      setNewEmail("");
       setEditingId(null);
       setConfirmDeleteId(null);
       setError("");
@@ -45,9 +48,10 @@ export default function ManageTeamModal({
     setBusy(true);
     setError("");
     try {
-      await onAddUser({ name: trimmed, role: newRole.trim() });
+      await onAddUser({ name: trimmed, role: newRole.trim(), email: newEmail.trim() });
       setNewName("");
       setNewRole("");
+      setNewEmail("");
     } catch (err) {
       setError(err?.message || "Failed to add team member.");
     } finally {
@@ -61,6 +65,7 @@ export default function ManageTeamModal({
     setEditingId(user.id);
     setEditName(user.name);
     setEditRole(user.role || "");
+    setEditEmail(user.email || "");
   };
 
   const handleSaveEdit = async (user) => {
@@ -81,7 +86,10 @@ export default function ManageTeamModal({
     setBusy(true);
     setError("");
     try {
-      await onUpdateUser({ ...user, name: trimmed, role: editRole.trim() }, user.name);
+      await onUpdateUser(
+        { ...user, name: trimmed, role: editRole.trim(), email: editEmail.trim() },
+        user.name
+      );
       setEditingId(null);
     } catch (err) {
       setError(err?.message || "Failed to update team member.");
@@ -139,7 +147,7 @@ export default function ManageTeamModal({
         {/* Add Member Form */}
         <form
           onSubmit={handleAdd}
-          className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 px-6 py-3.5"
+          className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 px-6 py-3.5 space-y-2"
         >
           <div className="flex flex-col sm:flex-row gap-2">
             <input
@@ -159,6 +167,15 @@ export default function ManageTeamModal({
               placeholder="Role (optional)"
               className="sm:w-36 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
             />
+          </div>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <input
+              type="email"
+              value={newEmail}
+              onChange={(e) => setNewEmail(e.target.value)}
+              placeholder="member@example.com"
+              className="flex-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            />
             <button
               type="submit"
               disabled={busy}
@@ -168,7 +185,7 @@ export default function ManageTeamModal({
               Add
             </button>
           </div>
-          {error && <p className="mt-2 text-xs text-rose-600 dark:text-rose-400">{error}</p>}
+          {error && <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">{error}</p>}
         </form>
 
         {/* Member List */}
@@ -188,31 +205,44 @@ export default function ManageTeamModal({
                   className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2.5"
                 >
                   {isEditing ? (
-                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                      <input
-                        type="text"
-                        autoFocus
-                        value={editName}
-                        onChange={(e) => setEditName(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") handleSaveEdit(user);
-                          if (e.key === "Escape") setEditingId(null);
-                        }}
-                        placeholder="Name"
-                        className="flex-1 rounded-lg border border-indigo-400 dark:border-indigo-600 bg-white dark:bg-slate-950 px-2.5 py-1 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-                      />
-                      <input
-                        type="text"
-                        value={editRole}
-                        onChange={(e) => setEditRole(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") handleSaveEdit(user);
-                          if (e.key === "Escape") setEditingId(null);
-                        }}
-                        placeholder="Role"
-                        className="sm:w-32 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-1 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-                      />
-                      <div className="flex items-center gap-1 justify-end">
+                    <div className="space-y-2">
+                      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                        <input
+                          type="text"
+                          autoFocus
+                          value={editName}
+                          onChange={(e) => setEditName(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") handleSaveEdit(user);
+                            if (e.key === "Escape") setEditingId(null);
+                          }}
+                          placeholder="Name"
+                          className="flex-1 rounded-lg border border-indigo-400 dark:border-indigo-600 bg-white dark:bg-slate-950 px-2.5 py-1 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                        />
+                        <input
+                          type="text"
+                          value={editRole}
+                          onChange={(e) => setEditRole(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") handleSaveEdit(user);
+                            if (e.key === "Escape") setEditingId(null);
+                          }}
+                          placeholder="Role"
+                          className="sm:w-32 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-1 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                        />
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="email"
+                          value={editEmail}
+                          onChange={(e) => setEditEmail(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") handleSaveEdit(user);
+                            if (e.key === "Escape") setEditingId(null);
+                          }}
+                          placeholder="member@example.com"
+                          className="flex-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-1 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                        />
                         <button
                           type="button"
                           disabled={busy}
@@ -239,12 +269,19 @@ export default function ManageTeamModal({
                           {user.name.slice(0, 1).toUpperCase()}
                         </div>
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
-                            {user.name}
-                          </p>
-                          {user.role && (
+                          <div className="flex items-center gap-1.5">
+                            <p className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
+                              {user.name}
+                            </p>
+                            {user.role && (
+                              <span className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                                · {user.role}
+                              </span>
+                            )}
+                          </div>
+                          {user.email && (
                             <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
-                              {user.role}
+                              {user.email}
                             </p>
                           )}
                         </div>
