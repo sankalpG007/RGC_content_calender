@@ -170,6 +170,7 @@ function readLocalStorage() {
     companies,
     tasks: Array.isArray(tasks) ? tasks : [],
     users,
+    specialDates: [],
   };
 }
 
@@ -241,6 +242,7 @@ export async function fetchAllData() {
       : [];
     // Use data.users directly from Google Sheets even when empty []
     const users = normalizeUsers(data.users);
+    const specialDates = Array.isArray(data.specialDates) ? data.specialDates : [];
 
     // Pre-seed default companies ONLY if the backend has none
     if (companies.length === 0) {
@@ -252,7 +254,7 @@ export async function fetchAllData() {
       companies = seeded;
     }
 
-    return { companies, tasks, users };
+    return { companies, tasks, users, specialDates };
   } catch (err) {
     console.error("[RGC Sync] GET getAll error:", err);
     throw err;

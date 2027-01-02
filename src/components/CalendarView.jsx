@@ -1,8 +1,9 @@
-import { useMemo } from "react";
-import { ChevronLeft, ChevronRight, Plus, AlertCircle } from "lucide-react";
+import { useMemo, useState } from "react";
+import { ChevronLeft, ChevronRight, Plus, AlertCircle, Sparkles, X, Calendar as CalendarIcon } from "lucide-react";
 import { formatMonthYear, formatShortDate, getMonthMatrix, isOverdue, toLocalDateKey } from "../utils/date";
 import { getPlatformMeta, parsePlatforms } from "../config";
 import { PlatformIcon } from "./PlatformBadge";
+import { getSpecialDateStyle } from "./SpecialDateModal";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -13,12 +14,25 @@ export default function CalendarView({
   onNextMonth,
   onToday,
   tasks,
+  specialDates = [],
   activeCompanyId,
   totalTasks,
   onEditTask,
   onAddTaskOnDate,
 }) {
+  const [selectedSpecialDate, setSelectedSpecialDate] = useState(null);
   const cells = useMemo(() => getMonthMatrix(year, month), [year, month]);
+
+  const specialDatesByDate = useMemo(() => {
+    const map = {};
+    for (const d of specialDates) {
+      const key = toLocalDateKey(d.date);
+      if (!key) continue;
+      if (!map[key]) map[key] = [];
+      map[key].push(d);
+    }
+    return map;
+  }, [specialDates]);
 
   const tasksByDate = useMemo(() => {
     const map = {};
@@ -107,6 +121,7 @@ export default function CalendarView({
           <div className="grid grid-cols-7 divide-x divide-y divide-slate-200 dark:divide-slate-800">
             {cells.map((cell) => {
               const cellDateKey = toLocalDateKey(cell.dateISO);
+              const daySpecialDates = specialDatesByDate[cellDateKey] || [];
               const dayTasks = tasksByDate[cellDateKey] || [];
               return (
                 <div
@@ -142,8 +157,20 @@ export default function CalendarView({
                     </button>
                   </div>
 
-                  {/* Task Pills (scrollable when multiple tasks share a day) */}
-                  <div className="max-h-[140px] overflow-y-auto space-y-1 pr-0.5">
+                  {/* Special Date Banners + Task Pills */}
+                  <div className="max-h-[160px] overflow-y-auto space-y-1 pr-0.5">
+                    {daySpecialDates.map((sd, idx) => (
+                      <button
+                        key={sd.id || `sd-${cellDateKey}-${idx}`}
+                        type="button"
+                        onClick={() => setSelectedSpecialDate(sd)}
+                        className={`flex w-full items-center gap-1 rounded-md border px-1.5 py-0.5 text-left text-[10px] font-semibold transition-opacity hover:opacity-85 ${getSpecialDateStyle(sd.category)}`}
+                        title={sd.title || sd.name || "Special Date"}
+                      >
+                        <Sparkles className="h-2.5 w-2.5 shrink-0" />
+                        <span className="truncate">{sd.title || sd.name || "Special Date"}</span>
+                      </button>
+                    ))}
                     {dayTasks.map(({ task, entryType }) => {
                       const taskPlatforms = parsePlatforms(task.platform);
                       const overdue = isOverdue(task.deadline, task.status);
@@ -255,6 +282,62 @@ export default function CalendarView({
           </div>
         </div>
       </div>
+
+      {/* Read-Only Special Date Info Modal */}
+      {selectedSpecialDate && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+          onClick={() => setSelectedSpecialDate(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="space-y-1.5">
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${getSpecialDateStyle(selectedSpecialDate.category)}`}
+                >
+                  <Sparkles className="h-3 w-3" />
+                  {selectedSpecialDate.category || "Special Date"}
+                </span>
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                  {selectedSpecialDate.title || selectedSpecialDate.name || "Special Date"}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedSpecialDate(null)}
+                aria-label="Close"
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200 transition-colors"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-3 flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
+              <CalendarIcon className="h-3.5 w-3.5 text-slate-400" />
+              <span>{selectedSpecialDate.date ? formatShortDate(selectedSpecialDate.date) : "—"}</span>
+            </div>
+
+            {(selectedSpecialDate.ritual || selectedSpecialDate.notes || selectedSpecialDate.description) && (
+              <div className="mt-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 p-3 text-xs leading-relaxed text-slate-700 dark:text-slate-200 whitespace-pre-wrap">
+                {selectedSpecialDate.ritual || selectedSpecialDate.notes || selectedSpecialDate.description}
+              </div>
+            )}
+
+            <div className="mt-4 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setSelectedSpecialDate(null)}
+                className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 px-3.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

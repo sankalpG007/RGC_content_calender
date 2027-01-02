@@ -29,6 +29,7 @@ import TaskDrawer from "./components/TaskDrawer";
 import AddCompanyModal from "./components/AddCompanyModal";
 import ManageCompaniesModal from "./components/ManageCompaniesModal";
 import ManageTeamModal from "./components/ManageTeamModal";
+import SpecialDateModal from "./components/SpecialDateModal";
 import Toast from "./components/Toast";
 
 const THEME_KEY = "rgc_cc_theme_v1";
@@ -58,6 +59,8 @@ export default function App() {
   // Core data
   const [companies, setCompanies] = useState([]);
   const [tasks, setTasks] = useState([]);
+  const [specialDates, setSpecialDates] = useState([]);
+  const [selectedSpecialDate, setSelectedSpecialDate] = useState(null);
   const [users, setUsers] = useState([]);
   const [activeCompanyId, setActiveCompanyId] = useState(() => {
     try {
@@ -117,6 +120,7 @@ export default function App() {
           return [...data.tasks, ...localOnlyRecent];
         });
         setUsers(data.users || []);
+        setSpecialDates(Array.isArray(data.specialDates) ? data.specialDates : []);
         setLastSyncedAt(new Date());
 
         setActiveCompanyId((prev) => {
@@ -244,6 +248,14 @@ export default function App() {
       })
       .sort((a, b) => (a.deadline || "").localeCompare(b.deadline || ""));
   }, [companyTasks, platformFilter, assigneeFilter, statusFilter, searchQuery]);
+
+  const companySpecialDates = useMemo(() => {
+    const activeCid = String(activeCompanyId || "").trim();
+    if (!activeCid) return [];
+    return specialDates.filter(
+      (d) => String(d.company_id || d.companyId || "").trim() === activeCid
+    );
+  }, [specialDates, activeCompanyId]);
 
   const hasActiveFilters =
     searchQuery.trim() !== "" ||
@@ -506,9 +518,11 @@ export default function App() {
                 onNextMonth={handleNextMonth}
                 onToday={handleToday}
                 tasks={filteredTasks}
+                specialDates={companySpecialDates}
                 activeCompanyId={activeCompanyId}
                 totalTasks={tasks.length}
                 onEditTask={handleEditTask}
+                onSelectSpecialDate={setSelectedSpecialDate}
                 onAddTaskOnDate={(dateISO) => handleOpenNewTask(dateISO)}
               />
             )}
@@ -516,6 +530,7 @@ export default function App() {
             {viewMode === "board" && (
               <BoardView
                 tasks={filteredTasks}
+                specialDates={companySpecialDates}
                 activeCompanyId={activeCompanyId}
                 totalTasks={tasks.length}
                 onEditTask={handleEditTask}
@@ -526,6 +541,7 @@ export default function App() {
             {viewMode === "list" && (
               <ListView
                 tasks={filteredTasks}
+                specialDates={companySpecialDates}
                 activeCompanyId={activeCompanyId}
                 totalTasks={tasks.length}
                 onEditTask={handleEditTask}
@@ -574,6 +590,12 @@ export default function App() {
         onAddUser={handleAddUser}
         onUpdateUser={handleUpdateUser}
         onDeleteUser={handleDeleteUser}
+      />
+
+      {/* Read-Only Special Date Info Modal */}
+      <SpecialDateModal
+        specialDate={selectedSpecialDate}
+        onClose={() => setSelectedSpecialDate(null)}
       />
 
       {/* Subtle Footer */}
